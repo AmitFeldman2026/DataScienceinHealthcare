@@ -1,0 +1,41 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "4. Implement stratified 80/20 train-test split by `SEQN` and `scikit-learn` preprocessing pipeline (`src/train_eval.py`).": [
+      {
+        "executionId": "8fe00580-eeb9-45b4-b234-a8b3afcdf967",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797801910313
+      },
+      {
+        "executionId": "8fe00580-eeb9-45b4-b234-a8b3afcdf967",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797802697532
+      }
+    ],
+    "5. Train and evaluate baseline Logistic Regression model on the test set (AUROC, AUPRC, and 95% bootstrap CIs).": [
+      {
+        "executionId": "8fe00580-eeb9-45b4-b234-a8b3afcdf967",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797802699910
+      },
+      {
+        "executionId": "8fe00580-eeb9-45b4-b234-a8b3afcdf967",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797802702366
+      }
+    ],
+    "6. Train and evaluate XGBoost classifier on the identical feature set and compare metrics against the baseline (`results/model_comparison.csv`).": [
+      {
+        "executionId": "8fe00580-eeb9-45b4-b234-a8b3afcdf967",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797802704904
+      },
+      {
+        "executionId": "8fe00580-eeb9-45b4-b234-a8b3afcdf967",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797802707292
+      }
+    ]
+  }
+}
