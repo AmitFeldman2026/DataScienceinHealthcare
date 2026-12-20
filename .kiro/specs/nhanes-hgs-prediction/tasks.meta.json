@@ -48,6 +48,18 @@
         "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
         "timestamp": 1797803378611
       }
+    ],
+    "8. Write and execute `pytest` unit tests covering data leakage, cohort age bounds, FNIH cutoff logic, and feature value ranges (`tests/test_pipeline.py`).": [
+      {
+        "executionId": "6ee7985e-c78d-4ff5-8910-c2a642af152b",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797804037461
+      },
+      {
+        "executionId": "6ee7985e-c78d-4ff5-8910-c2a642af152b",
+        "chatSessionId": "sess_9843b7f6-6bac-42e4-92fa-5601e0c2962d",
+        "timestamp": 1797804253418
+      }
     ]
   }
 }
