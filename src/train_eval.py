@@ -117,14 +117,30 @@ xgb_pipe = Pipeline([
     )),
 ])
 
+xgb_reg_pipe = Pipeline([
+    ("preprocessor", preprocessor),
+    ("classifier", XGBClassifier(
+        max_depth=3,
+        learning_rate=0.05,
+        n_estimators=100,
+        subsample=0.8,
+        eval_metric="logloss",
+        random_state=42,
+        scale_pos_weight=spw,
+    )),
+])
+
 # ---------------------------------------------------------------------------
 # 5. Train
 # ---------------------------------------------------------------------------
 print("\nTraining Logistic Regression...")
 logreg_pipe.fit(X_train, y_train)
 
-print("Training XGBoost...")
+print("Training XGBoost (default)...")
 xgb_pipe.fit(X_train, y_train)
+
+print("Training XGBoost (regularized)...")
+xgb_reg_pipe.fit(X_train, y_train)
 
 # ---------------------------------------------------------------------------
 # 6. Evaluate with bootstrap CIs
@@ -149,8 +165,9 @@ def bootstrap_ci(y_true, y_score, metric_fn, n_iter=1000, random_state=42):
 
 
 models = {
-    "Logistic Regression": logreg_pipe,
-    "XGBoost": xgb_pipe,
+    "Logistic Regression":   logreg_pipe,
+    "XGBoost (default)":     xgb_pipe,
+    "XGBoost (regularized)": xgb_reg_pipe,
 }
 
 records = []
