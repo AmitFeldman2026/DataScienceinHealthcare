@@ -63,3 +63,119 @@ Predicting Low Relative Handgrip Strength from Chronic Medication Interactions i
 Our final analytical cohort includes **6,421 adults aged 40+** from the NHANES 2011–2014 cycles, with an overall prevalence of **7.2% (462 cases)** meeting the FNIH clinical criteria for low relative handgrip strength (`HGS/BMI < 1.00` for men and `< 0.56` for women). As shown in the figure above, the prevalence of low `HGS/BMI` increases sharply with concurrent use of our target chronic medication classes—rising from **2.8%** among individuals taking none of these medications to **6.5%** (1 class), **13.3%** (2 classes), and **18.8%** (3+ classes). This steep upward trend provides strong preliminary motivation to investigate whether non-linear interactions between specific drug classes (modeled via XGBoost) improve risk prediction beyond simple medication counts and linear models.
 
 
+
+
+---
+
+## 6. Final Model Results
+
+### Overall Performance (Held-out Test Set, N = 1,285)
+
+| Model | AUROC | 95% CI | AUPRC | 95% CI |
+|---|---|---|---|---|
+| Logistic Regression | 0.779 | [0.734, 0.821] | 0.208 | [0.151, 0.295] |
+| XGBoost (default) | 0.655 | [0.599, 0.712] | 0.131 | [0.094, 0.194] |
+| XGBoost (regularized) | 0.774 | [0.725, 0.817] | 0.205 | [0.147, 0.289] |
+
+Bootstrap 95% CIs from 1,000 resamples (percentile method). Positive class prevalence: 7.2% (93/1,285 test-set participants).
+
+**Key finding:** Default XGBoost severely underperformed (AUROC 0.655), indicating overfitting with unrestricted tree depth. After regularization (`max_depth=3, learning_rate=0.05, n_estimators=100, subsample=0.8`), XGBoost recovered to AUROC 0.774 -- matching Logistic Regression within confidence interval overlap. The near-identical performance of the linear and regularized non-linear models suggests that the relationship between chronic medications, demographics, and low HGS/BMI is predominantly additive, with no detectable non-linear interaction gain in this feature set.
+
+### Age Subgroup Performance (Regularized XGBoost vs. Logistic Regression)
+
+| Age Group | N | Prevalence | LogReg AUROC | LogReg AUPRC | XGBoost AUROC | XGBoost AUPRC |
+|---|---|---|---|---|---|---|
+| 40-64 | 852 | 4.2% | 0.790 | 0.155 | 0.784 | 0.169 |
+| 65+ | 433 | 12.9% | 0.670 | 0.241 | 0.657 | 0.230 |
+
+Both models perform better in the 40-64 group despite higher outcome prevalence in the older group. This likely reflects greater phenotypic heterogeneity in grip strength among older adults, where unmeasured factors (muscle disease, comorbidity severity, functional decline) drive low HGS/BMI beyond the medication and demographic predictors available here.
+
+---
+
+## 7. SHAP Interaction Findings
+
+SHAP values were computed using `shap.TreeExplainer` on the regularized XGBoost model evaluated on the held-out test set.
+
+### Mean Absolute SHAP Values -- Medication Features
+
+| Feature | Mean |SHAP| |
+|---|---|
+| Antidiabetic Meds | 0.131 |
+| Antihypertensive Meds | 0.043 |
+| Statins | 0.024 |
+| Corticosteroids | 0.020 |
+
+Antidiabetic medications carry the largest individual contribution to predicted low HGS/BMI -- roughly three times that of antihypertensives -- consistent with the well-established link between diabetes and sarcopenia.
+
+### Drug-Drug Interaction Strength
+
+**Strongest pairwise interaction:** Antihypertensive Meds x Antidiabetic Meds (mean |SHAP interaction| = 0.00333).
+
+All off-diagonal interaction values were small relative to main effects, confirming the additive interpretation: **co-prescription of multiple chronic drug classes does not synergistically amplify low HGS/BMI risk beyond the sum of their individual contributions** in this cohort. The regularized XGBoost model found no meaningful non-linear drug interaction signal that a logistic regression model missed.
+
+Figures:
+- `figures/shap_summary.png` -- SHAP beeswarm summary for all features (clean English labels)
+- `figures/shap_interactions.png` -- 4x4 mean absolute SHAP interaction heatmap for the four medication classes
+
+---
+
+## 8. How to Run
+
+### Prerequisites
+
+```
+pip install pandas numpy scikit-learn xgboost shap matplotlib seaborn pytest
+```
+
+Data files (NHANES `.xpt` files) are gitignored. Place them in `data/` and run `prepare_data.py` once to generate `data/nhanes_40plus_clean.csv`.
+
+### Scripts
+
+| Script | Purpose |
+|---|---|
+| `python prepare_data.py` | Load NHANES files, merge on SEQN, compute FNIH target, save `data/nhanes_40plus_clean.csv` |
+| `python src/train_eval.py` | Stratified split, train all three models, print AUROC/AUPRC with 95% CIs and age subgroup results, save `results/model_comparison.csv` |
+| `python src/explain.py` | Train regularized XGBoost, compute SHAP values and interaction values, save figures |
+| `pytest tests/test_pipeline.py -v` | Run 30 unit tests covering data leakage, cohort bounds, FNIH cutoffs, and physiological ranges |
+
+### Test Suite (pytest)
+
+```bash
+pytest tests/test_pipeline.py -v
+```
+
+The suite covers:
+
+- **SEQN disjointness** -- train and test sets share no participant IDs (verified across 3 random seeds)
+- **Cohort age bounds** -- all participants are aged 40 or older
+- **Feature completeness** -- no missing values in any model feature or target column
+- **FNIH boundary logic** -- exact cutoff behavior at `HGS/BMI = 0.99/1.00` (men) and `0.55/0.56` (women); monotonicity property
+- **Physiological ranges** -- BMI (10-100), age (40-120), HGS (0-150), binary indicators in {0, 1}
+
+All 30 tests pass on `data/nhanes_40plus_clean.csv`.
+
+---
+
+## 9. AI Usage Transparency Statement
+
+This project used **Kiro** (Amazon's spec-driven AI development assistant) to accelerate implementation across all pipeline phases. Below is a precise account of AI involvement.
+
+### Spec-Driven Development
+
+Kiro was used to draft and iteratively refine three specification documents -- `requirements.md`, `design.md`, and `tasks.md` -- in `.kiro/specs/nhanes-hgs-prediction/`. These specs encode the research design decisions (FNIH criteria, feature set, train/test split strategy, evaluation metrics) as formal requirements and architectural blueprints that guided all subsequent code generation.
+
+### Pipeline Implementation (`prepare_data.py`, `src/train_eval.py`)
+
+Kiro generated the initial implementation of both scripts from the spec. The NHANES data loading, Multum Lexicon drug classification regex patterns, FNIH target logic, `ColumnTransformer` preprocessing pipeline, bootstrap CI computation, and three-model evaluation loop were all implemented via AI-generated code, then reviewed and debugged by the team (e.g., correcting the `MAX_HGS_ONE_HAND` computation from an average to a true maximum across all 6 trials, fixing column name mismatches between the spec and the actual CSV schema).
+
+### SHAP Analysis (`src/explain.py`)
+
+Kiro implemented the SHAP explainability script: `TreeExplainer` setup, SHAP interaction value extraction, medication feature index detection via `get_feature_names_out()`, and both figure generation routines (beeswarm summary, 4x4 interaction heatmap). The clean English feature name mapping (replacing transformer prefixes with publication-ready labels) was also applied via AI-assisted editing.
+
+### Automated Testing (`tests/test_pipeline.py`)
+
+Kiro generated the full pytest suite (30 tests) from the design spec's correctness properties and testing strategy section, including the parametrized FNIH boundary tests, module-scoped CSV fixture, and monotonicity property test.
+
+### Human Oversight
+
+All AI-generated code was reviewed by the team before execution. Research design decisions (choice of FNIH cutoffs, feature set, drug classification keywords, model hyperparameters) were made by the team and encoded in the spec; Kiro translated them into code. Final interpretation of results and clinical conclusions are the team's own.

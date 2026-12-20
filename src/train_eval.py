@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 train_eval.py
 =============
@@ -203,6 +204,41 @@ for _, row in results_df.iterrows():
     auprc_ci = f"[{row['AUPRC_CI_lower']:.4f}, {row['AUPRC_CI_upper']:.4f}]"
     print(f"{row['model']:<25} {row['AUROC']:>7.4f} {auroc_ci:>18}  {row['AUPRC']:>7.4f} {auprc_ci:>18}")
 print("=" * 70)
+
+# ---------------------------------------------------------------------------
+# 7b. Age subgroup evaluation (40-64 vs 65+)
+# ---------------------------------------------------------------------------
+test_age = df.loc[X_test.index, "RIDAGEYR"]
+
+age_groups = {
+    "40-64": test_age < 65,
+    "65+":   test_age >= 65,
+}
+
+print("\n" + "=" * 80)
+print("AGE SUBGROUP EVALUATION � Held-out test set")
+print("=" * 80)
+print(f"{'Model':<25} {'Age Group':<10} {'N':>5} {'Pos':>4} {'Prev':>7}  {'AUROC':>7}  {'AUPRC':>7}")
+print("-" * 80)
+
+for name, pipe in models.items():
+    y_prob_all = pipe.predict_proba(X_test)[:, 1]
+    for grp_label, grp_mask in age_groups.items():
+        # grp_mask is a Series indexed by X_test.index � align properly
+        aligned_mask = grp_mask.reindex(X_test.index).fillna(False).values
+        y_true_sub = y_test.values[aligned_mask]
+        y_prob_sub = y_prob_all[aligned_mask]
+        n   = len(y_true_sub)
+        pos = int(y_true_sub.sum())
+        if len(np.unique(y_true_sub)) < 2:
+            auroc_sub = float("nan")
+            auprc_sub = float("nan")
+        else:
+            auroc_sub = roc_auc_score(y_true_sub, y_prob_sub)
+            auprc_sub = average_precision_score(y_true_sub, y_prob_sub)
+        print(f"{name:<25} {grp_label:<10} {n:>5} {pos:>4} {pos/n:>6.1%}  {auroc_sub:>7.4f}  {auprc_sub:>7.4f}")
+
+print("=" * 80)
 
 # ---------------------------------------------------------------------------
 # 8. Save results

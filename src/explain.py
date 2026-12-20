@@ -113,24 +113,54 @@ xgb_pipe.fit(X_train, y_train)
 fitted_preprocessor = xgb_pipe.named_steps["preprocessor"]
 X_test_transformed  = fitted_preprocessor.transform(X_test)
 
-feature_names = list(fitted_preprocessor.get_feature_names_out())
+raw_names = list(fitted_preprocessor.get_feature_names_out())
+
+# Map transformer-prefixed names to clean, publication-ready English labels
+_rename = {
+    "scale__RIDAGEYR":              "Age",
+    "scale__total_meds":            "Total Medications",
+    "ohe__RIAGENDR_2.0":            "Female",
+    "passthrough__is_statin":           "Statins",
+    "passthrough__is_antihypertensive": "Antihypertensive Meds",
+    "passthrough__is_antidiabetic":     "Antidiabetic Meds",
+    "passthrough__is_corticosteroid":   "Corticosteroids",
+}
+_ridreth3 = {
+    "2.0": "Hispanic (Other)",
+    "3.0": "Non-Hisp. White",
+    "4.0": "Non-Hisp. Black",
+    "6.0": "Non-Hisp. Asian",
+    "7.0": "Other/Multi Race",
+}
+
+clean_names = []
+for n in raw_names:
+    if n in _rename:
+        clean_names.append(_rename[n])
+    elif n.startswith("ohe__RIDRETH3_"):
+        suffix = n.split("ohe__RIDRETH3_")[-1]
+        clean_names.append(_ridreth3.get(suffix, n))
+    else:
+        clean_names.append(n)
+
+feature_names = clean_names
 print(f"\nTransformed feature names ({len(feature_names)}):")
 for i, name in enumerate(feature_names):
     print(f"  [{i}] {name}")
 
 # Locate the four medication columns in the transformed array
 MED_FEATURES = {
-    "is_statin":           "statin",
-    "is_antihypertensive": "antihypert.",
-    "is_antidiabetic":     "antidiab.",
-    "is_corticosteroid":   "corticost.",
+    "is_statin":           "Statins",
+    "is_antihypertensive": "Antihypertensive Meds",
+    "is_antidiabetic":     "Antidiabetic Meds",
+    "is_corticosteroid":   "Corticosteroids",
 }
 
 med_idx   = []
 med_labels = []
 for col, label in MED_FEATURES.items():
     # passthrough names look like "passthrough__is_statin"
-    matches = [i for i, n in enumerate(feature_names) if col in n]
+    matches = [i for i, n in enumerate(raw_names) if col in n]
     if not matches:
         raise ValueError(f"Could not find '{col}' in transformed feature names: {feature_names}")
     med_idx.append(matches[0])
