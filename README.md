@@ -110,9 +110,14 @@ Antidiabetic medications carry the largest individual contribution to predicted 
 
 All off-diagonal interaction values were small relative to main effects, confirming the additive interpretation: **co-prescription of multiple chronic drug classes does not synergistically amplify low HGS/BMI risk beyond the sum of their individual contributions** in this cohort. The regularized XGBoost model found no meaningful non-linear drug interaction signal that a logistic regression model missed.
 
-Figures:
-- `figures/shap_summary.png` -- SHAP beeswarm summary for all features (clean English labels)
-- `figures/shap_interactions.png` -- 4x4 mean absolute SHAP interaction heatmap for the four medication classes
+### SHAP Visualizations
+
+**Feature Importance & Direction (SHAP Summary)**
+![SHAP Summary Plot](figures/shap_summary.png)
+
+**Drug-Drug Interaction Matrix (4x4 Mean |SHAP Interaction|)**
+![SHAP Interaction Heatmap](figures/shap_interactions.png)
+
 
 ---
 
