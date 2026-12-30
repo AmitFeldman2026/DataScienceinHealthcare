@@ -121,6 +121,12 @@ All off-diagonal interaction values were small relative to main effects, confirm
 
 ---
 
+## Limitations
+
+BMI is part of the outcome (HGS/BMI), so the association with antidiabetic medications may partly reflect higher BMI rather than weaker muscles.
+
+---
+
 ## 8. How to Run
 
 ### Prerequisites
